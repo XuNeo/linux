@@ -16,7 +16,7 @@
 
 	chosen {
 		stdout-path = "serial0:115200n8";
-		bootargs = "console=ttyS0,115200 clk_ignore_unused pd_ignore_unused";
+		bootargs = "console=ttyS0,115200 earlycon=uart,mmio32,0x02500000 panic=10 loglevel=8 clk_ignore_unused pd_ignore_unused";
 	};
 
 	memory@40000000 {
@@ -47,12 +47,15 @@
 	uart0_pf_pins: uart0-pf-pins {
 		pins = "PF2", "PF4";
 		function = "uart0";
+		bias-pull-up;
 	};
 };
 
 &uart0 {
 	pinctrl-names = "default";
 	pinctrl-0 = <&uart0_pf_pins>;
-	clock-frequency = <24000000>;
+	/delete-property/ dmas;
+	/delete-property/ dma-names;
+	/delete-property/ resets;
 	status = "okay";
 };
