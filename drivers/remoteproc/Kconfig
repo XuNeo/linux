@@ -378,6 +378,15 @@ config XLNX_R5_REMOTEPROC
 
 	  It's safe to say N if not interested in using RPU r5f cores.
 
+config SUNXI_REMOTEPROC
+	tristate "Allwinner sunxi remoteproc support"
+	depends on ARCH_SUNXI || COMPILE_TEST
+	depends on REMOTEPROC
+	select RPMSG_VIRTIO
+	help
+	  Say y here to support booting a second core (e.g. T113 CPU1
+	  running NuttX) on Allwinner sunxi SoCs via remoteproc.
+
 endif # REMOTEPROC
 
 endmenu
