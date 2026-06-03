@@ -37,15 +37,20 @@
 		#size-cells = <1>;
 		ranges;
 
-		rproc_mem: rproc@47000000 {
-			reg = <0x47000000 0x01000000>; /* 16MB carveout */
+		rproc_carveout: rproc-carveout@47e00000 {
+			reg = <0x47e00000 0x00100000>;   /* 1MB vring/buffer NC */
+			no-map;
+		};
+
+		rproc_image: rproc-image@46b00000 {
+			reg = <0x46b00000 0x00e00000>;   /* 14MB core1 image */
 			no-map;
 		};
 	};
 
 	t113_rproc: remoteproc {
 		compatible = "allwinner,sun8i-t113-rproc";
-		memory-region = <&rproc_mem>;
+		memory-region = <&rproc_carveout>, <&rproc_image>;
 	};
 };
 

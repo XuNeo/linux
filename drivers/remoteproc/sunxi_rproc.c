@@ -42,12 +42,12 @@
 /* Shared vring/buffer window inside the carveout, matching the NuttX slave's
  * static resource_table (t113_cpu1_rptun.c).  These MUST agree on both sides.
  */
-#define SHMEM_VRING0_DA     0x47000000
-#define SHMEM_VRING1_DA     0x47002000
-#define SHMEM_BUFPOOL_DA    0x47004000
+#define SHMEM_VRING0_DA     0x47E00000
+#define SHMEM_VRING1_DA     0x47E02000
+#define SHMEM_BUFPOOL_DA    0x47E04000
 #define SHMEM_VRING_LEN     0x2000       /* page-aligned vring_size(256,128) */
 #define SHMEM_BUFPOOL_LEN   0xfc000
-#define SHMEM_IMAGE_DA      0x47100000   /* slave ELF load region (RAM_START) */
+#define SHMEM_IMAGE_DA      0x46B00000   /* core1 image (separate cacheable region) */
 
 struct sunxi_rproc {
 	struct rproc *rproc;
@@ -172,11 +172,21 @@ static int sunxi_rproc_prepare(struct rproc *rproc)
 		return ret;
 	}
 
-	/* The firmware image occupies the carveout from SHMEM_IMAGE_DA up; the
-	 * window below it is the shared vring/buffer area.
+	/* The vring/buffer carveout (reserved region 0) and the firmware-image
+	 * region (reserved region 1) are now separate.  Fetch the image region
+	 * from the second reserved-memory entry.
 	 */
-	fw_pa = SHMEM_IMAGE_DA;
-	fw_len = res.start + resource_size(&res) - SHMEM_IMAGE_DA;
+	{
+		struct resource img;
+
+		ret = of_reserved_mem_region_to_resource(np, 1, &img);
+		if (ret) {
+			dev_err(dev, "failed to get image reserved region: %d\n", ret);
+			return ret;
+		}
+		fw_pa = img.start;
+		fw_len = resource_size(&img);
+	}
 	p->fw_pa = fw_pa;
 	p->fw_len = fw_len;
 
@@ -197,8 +207,8 @@ static int sunxi_rproc_prepare(struct rproc *rproc)
 	if (ret)
 		return ret;
 
-	dev_info(dev, "carveout %pa+0x%zx: vrings+pool below 0x%x, fw image above\n",
-		 &res.start, (size_t)resource_size(&res), SHMEM_IMAGE_DA);
+	dev_info(dev, "carveout %pa+0x%zx (vrings+pool); fw image %pa+0x%zx\n",
+		 &res.start, (size_t)resource_size(&res), &p->fw_pa, p->fw_len);
 	return 0;
 }
 
